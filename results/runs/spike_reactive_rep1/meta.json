@@ -1,0 +1,31 @@
+{
+  "scenario": "spike_reactive",
+  "rep": 1,
+  "compression": 12.0,
+  "sim_start": 4980.0,
+  "sim_end": 5100,
+  "duration_wall_s": 600.1202881336212,
+  "total_requests": 40973,
+  "stats": {
+    "n": 40973,
+    "errors": 8526,
+    "error_pct": 20.808825323993847,
+    "p50_ok_ms": 129.19249999686144,
+    "p95_ok_ms": 4299.778608191987,
+    "p99_ok_ms": 4810.011322490755,
+    "p95_all_ms": 5532.401257799938,
+    "p99_all_ms": 5908.73334500473
+  },
+  "spec": {
+    "mode": "reactive",
+    "start": 4980.0,
+    "end": 5100,
+    "spike": [
+      5025.0,
+      20,
+      3.5
+    ]
+  },
+  "wall0": 1797361882.6660218,
+  "git": "879ae50"
+}

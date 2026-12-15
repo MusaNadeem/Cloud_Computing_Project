@@ -40,14 +40,14 @@ def fig_surge(rep=1):
     ax = axes[0]
     _, t, _ = runs["predictive"]
     ax.plot(hour(t), t.offered_rate / CAPACITY, color=GREY, lw=1.6)
-    ax.text(hour(t).iloc[len(t) // 8], t.offered_rate.iloc[len(t) // 8] / CAPACITY + 0.7, "Demand (pods needed at 100%)", color="#444")
+    ax.text(11.6, 6.6, "Demand (pods needed at 100% CPU)", color="#444")
     for n, (_, ts, _) in runs.items():
         ax.step(hour(ts), ts.ready, where="post", color=COL[n], lw=2)
     ax.step(hour(t), t.floor, where="post", color=BLUE, lw=1, ls="--")
     ax.set_ylabel("Ready pods")
     ax.set_title("Surge day: ready pods vs. demand")
     ax.legend(handles=[plt.Line2D([], [], color=COL[n], lw=2, label=NAME[n]) for n in runs] +
-              [plt.Line2D([], [], color=BLUE, lw=1, ls="--", label="Predictive floor (minReplicas)")], frameon=False, loc="upper right")
+              [plt.Line2D([], [], color=BLUE, lw=1, ls="--", label="Predictive floor (minReplicas)")], frameon=False, loc="lower right")
     ax = axes[1]
     for n, (_, ts, lat) in runs.items():
         _, _, lb = runs[n]

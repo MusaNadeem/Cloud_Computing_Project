@@ -1,0 +1,31 @@
+{
+  "scenario": "spike_predictive",
+  "rep": 2,
+  "compression": 12.0,
+  "sim_start": 4980.0,
+  "sim_end": 5100,
+  "duration_wall_s": 600.0421030521393,
+  "total_requests": 39911,
+  "stats": {
+    "n": 39911,
+    "errors": 2596,
+    "error_pct": 6.504472451203928,
+    "p50_ok_ms": 6.772291992092505,
+    "p95_ok_ms": 2411.618945503141,
+    "p99_ok_ms": 2673.757016138989,
+    "p95_all_ms": 2522.7224160189508,
+    "p99_all_ms": 5600.17685800558
+  },
+  "spec": {
+    "mode": "predictive",
+    "start": 4980.0,
+    "end": 5100,
+    "spike": [
+      5025.0,
+      20,
+      3.5
+    ]
+  },
+  "wall0": 1797369521.830073,
+  "git": "879ae50"
+}

@@ -1,0 +1,27 @@
+{
+  "scenario": "failure",
+  "rep": 2,
+  "compression": 12.0,
+  "sim_start": 3420.0,
+  "sim_end": 3570.0,
+  "duration_wall_s": 750.0749497413635,
+  "total_requests": 95820,
+  "stats": {
+    "n": 95820,
+    "errors": 857,
+    "error_pct": 0.894385305781674,
+    "p50_ok_ms": 10.901792004005983,
+    "p95_ok_ms": 2091.878138101306,
+    "p99_ok_ms": 2952.4536465317947,
+    "p95_all_ms": 2313.947047908732,
+    "p99_all_ms": 4568.834645475435
+  },
+  "spec": {
+    "mode": "predictive",
+    "start": 3420.0,
+    "end": 3570.0,
+    "kill_cp_at": 3450.0
+  },
+  "wall0": 1797370139.5320551,
+  "git": "879ae50"
+}
