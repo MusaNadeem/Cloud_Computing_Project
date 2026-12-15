@@ -14,7 +14,7 @@ from typing import Callable
 import aiohttp
 import numpy as np
 
-from loadgen.traffic import live_rate
+from loadgen.traffic import live_noise, live_rate
 
 
 async def run(url: str, rate_fn: Callable[[float], float], duration_s: float,
@@ -59,9 +59,15 @@ async def run(url: str, rate_fn: Callable[[float], float], duration_s: float,
     return results
 
 
-def trace_rate_fn(sim_start_min: float, compression: float, spike=None):
+def trace_rate_fn(sim_start_min: float, compression: float, spike=None,
+                  duration_sim_min: float = 2000, seed: int = 99):
     """Map elapsed wall seconds -> demand from the synthetic weekly trace."""
-    return lambda wall_s: live_rate(sim_start_min + wall_s * compression / 60.0, spike)
+    noise = live_noise(int(duration_sim_min) + 2, seed=seed)
+
+    def fn(wall_s: float) -> float:
+        k = wall_s * compression / 60.0
+        return live_rate(sim_start_min + k, spike) * noise[int(k)]
+    return fn
 
 
 def summarize(results, t_from=0.0, t_to=1e18):

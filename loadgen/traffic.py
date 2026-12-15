@@ -64,3 +64,12 @@ def live_rate(sim_min: float, spike=None) -> float:
         if s <= (sim_min % MIN_PER_WEEK) < s + d:
             r *= k
     return r
+
+
+def live_noise(n_min: int, seed: int = 99, noise: float = 0.05) -> np.ndarray:
+    """Independent noise realisation for the live run (history uses seed 7)."""
+    rng = np.random.default_rng(seed)
+    ar = np.zeros(n_min)
+    for i in range(1, n_min):
+        ar[i] = 0.98 * ar[i - 1] + rng.normal(0, noise * 0.2)
+    return np.exp(ar + rng.normal(0, noise * 0.4, n_min))

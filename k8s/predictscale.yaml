@@ -1,0 +1,76 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: predictscale}
+---
+# --- control plane (provider side in the design; runs in-cluster for the prototype) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: controlplane, namespace: predictscale}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: controlplane}}
+  template:
+    metadata:
+      labels: {app: controlplane}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080", prometheus.io/path: /metrics}
+    spec:
+      containers:
+        - name: controlplane
+          image: predictscale/platform:0.1
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080}]
+          env:
+            - {name: CAPACITY_PER_POD, value: "35"}
+            - {name: MAX_REPLICAS, value: "14"}
+          resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: predictscale-controlplane, namespace: predictscale}
+spec:
+  selector: {app: controlplane}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+# --- agent (customer side) ---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: agent, namespace: predictscale}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: predictscale-agent, namespace: demo}
+rules:
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/status"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: predictscale-agent, namespace: demo}
+subjects: [{kind: ServiceAccount, name: agent, namespace: predictscale}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: predictscale-agent}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agent, namespace: predictscale}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: agent}}
+  template:
+    metadata:
+      labels: {app: agent}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100", prometheus.io/path: /metrics}
+    spec:
+      serviceAccountName: agent
+      containers:
+        - name: agent
+          image: predictscale/platform:0.1
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "agent.agent"]
+          env:
+            - {name: CONTROL_PLANE, value: "http://predictscale-controlplane:8080"}
+            - {name: PUSH_INTERVAL_S, value: "1"}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 256Mi}}

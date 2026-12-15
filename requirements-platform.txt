@@ -1,0 +1,10 @@
+numpy
+pandas
+statsmodels
+scipy
+fastapi
+uvicorn
+pydantic
+prometheus-client
+kubernetes
+requests

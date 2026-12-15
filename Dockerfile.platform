@@ -1,0 +1,11 @@
+# One image for the control plane and the agent (different commands).
+FROM python:3.12-slim
+WORKDIR /srv
+COPY requirements-platform.txt .
+RUN pip install --no-cache-dir -r requirements-platform.txt
+COPY controller controller
+COPY forecaster forecaster
+COPY loadgen/__init__.py loadgen/traffic.py loadgen/
+COPY agent agent
+EXPOSE 8080
+CMD ["uvicorn", "controller.server:app", "--host", "0.0.0.0", "--port", "8080", "--log-level", "warning"]
