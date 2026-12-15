@@ -147,7 +147,10 @@ def _cycle():
             while q and q[0][0] + H <= n:
                 origin, pred = q.popleft()
                 act = S.series[origin:origin + H]
-                S.err[name].append(float(np.mean(np.abs(act - pred) / np.maximum(act, 1.0)) * 100))
+                # Score F_max (what the replica calculator uses): robust to the
+                # 1-3 minute lag of the Prometheus rate() signal during ramps.
+                a_max = max(float(np.max(act)), 1.0)
+                S.err[name].append(abs(float(np.max(pred)) - a_max) / a_max * 100)
         # 2. new forecasts
         fmax = {}
         for name, m in S.models.items():

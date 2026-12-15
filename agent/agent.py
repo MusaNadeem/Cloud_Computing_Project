@@ -24,7 +24,7 @@ DEPLOY = os.getenv("TARGET_DEPLOYMENT", "webapp")
 SERVICE_MIN = int(os.getenv("SERVICE_MIN", "1"))
 INTERVAL = float(os.getenv("PUSH_INTERVAL_S", "1"))
 DRY_RUN = os.getenv("DRY_RUN", "false").lower() == "true"
-QUERY = os.getenv("RATE_QUERY", 'sum(rate(app_requests_total[15s]))')
+QUERY = os.getenv("RATE_QUERY", 'sum(rate(app_requests_total[10s]))')
 
 g_applied = Gauge("predictscale_agent_applied_floor", "minReplicas last written by the agent")
 g_cp_ok = Gauge("predictscale_agent_controlplane_up", "1 if control plane reachable")

@@ -91,12 +91,12 @@ QUERIES = {
     "replicas": 'kube_deployment_status_replicas{namespace="demo",deployment="webapp"}',
     "hpa_min": 'kube_horizontalpodautoscaler_spec_min_replicas{namespace="demo",horizontalpodautoscaler="webapp"}',
     "hpa_desired": 'kube_horizontalpodautoscaler_status_desired_replicas{namespace="demo",horizontalpodautoscaler="webapp"}',
-    "obs_rate": "sum(rate(app_requests_total[15s]))",
+    "obs_rate": "sum(rate(app_requests_total[10s]))",
     "forecast_fmax": "predictscale_forecast_fmax_rps",
     "floor": "predictscale_floor_pods",
     "rolling_mape": "predictscale_rolling_mape_pct",
     "fallback": "predictscale_fallback",
-    "cpu_util": 'sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="app"}[15s]))',
+    "cpu_util": 'sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="app"}[10s]))',
 }
 
 
@@ -150,8 +150,15 @@ def main():
     ts.to_csv(out / "timeseries.csv")
     lat = bin_latency(results)
     lat.to_csv(out / "latency_bins.csv", index=False)
+    allr = pd.DataFrame(results, columns=["t", "lat", "code"])
+    ok = allr[allr.code == 200]
+    stats = dict(n=len(allr), errors=int((allr.code != 200).sum()),
+                 error_pct=float(100 * (allr.code != 200).mean()),
+                 p50_ok_ms=float(ok.lat.quantile(.5)), p95_ok_ms=float(ok.lat.quantile(.95)),
+                 p99_ok_ms=float(ok.lat.quantile(.99)),
+                 p95_all_ms=float(allr.lat.quantile(.95)), p99_all_ms=float(allr.lat.quantile(.99)))
     meta = dict(scenario=a.scenario, rep=a.rep, compression=c, sim_start=sc["start"], sim_end=sc["end"],
-                duration_wall_s=wall1 - wall0, total_requests=len(results), spec=sc, wall0=wall0,
+                duration_wall_s=wall1 - wall0, total_requests=len(results), stats=stats, spec=sc, wall0=wall0,
                 git=sh("git", "rev-parse", "--short", "HEAD", check=False))
     (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str))
     print(json.dumps({"p95_ms": float(np.percentile([r[1] for r in results], 95)),

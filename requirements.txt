@@ -12,3 +12,4 @@ kubernetes
 pytest
 ruff
 pyyaml
+tabulate
