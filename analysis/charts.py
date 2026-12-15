@@ -50,19 +50,19 @@ def fig_surge(rep=1):
               [plt.Line2D([], [], color=BLUE, lw=1, ls="--", label="Predictive floor (minReplicas)")], frameon=False, loc="upper right")
     ax = axes[1]
     for n, (_, ts, lat) in runs.items():
-        _, _, l = runs[n]
+        _, _, lb = runs[n]
         meta = runs[n][0]
-        sim = meta["sim_start"] + l.t_wall_s * meta["compression"] / 60.0
-        ax.plot((sim % 1440) / 60.0, l.p95.clip(upper=6000), color=COL[n], lw=1.4)
+        sim = meta["sim_start"] + lb.t_wall_s * meta["compression"] / 60.0
+        ax.plot((sim % 1440) / 60.0, lb.p95.clip(upper=6000), color=COL[n], lw=1.4)
     ax.axhline(300, color="#444", lw=.8, ls=":")
     ax.text(hour(t).iloc[1], 380, "SLO: p95 300 ms", color="#444", fontsize=8)
     ax.set_yscale("log"); ax.set_ylabel("p95 latency (ms, log)")
     ax = axes[2]
     for n, (_, ts, lat) in runs.items():
         meta = runs[n][0]
-        l = runs[n][2]
-        sim = meta["sim_start"] + l.t_wall_s * meta["compression"] / 60.0
-        ax.plot((sim % 1440) / 60.0, 100 * l.errors / l.n, color=COL[n], lw=1.4)
+        lb = runs[n][2]
+        sim = meta["sim_start"] + lb.t_wall_s * meta["compression"] / 60.0
+        ax.plot((sim % 1440) / 60.0, 100 * lb.errors / lb.n, color=COL[n], lw=1.4)
     ax.set_ylabel("Failed requests (%)"); ax.set_xlabel("Simulated hour of day (Wednesday)")
     fig.savefig(OUT / "fig_surge_day.png"); plt.close(fig)
 
@@ -104,11 +104,11 @@ def fig_scenario(a, b, fname, title, c_extra=None):
     if not all(runs.values()):
         return
     fig, axes = plt.subplots(2, 1, figsize=(7.2, 4.6), sharex=True)
-    for n, (meta, ts, l) in runs.items():
+    for n, (meta, ts, lb) in runs.items():
         lab = "Reactive HPA" if "reactive" in n else "Predictive floor + HPA"
         axes[0].step(hour(ts), ts.ready, where="post", color=COL[n], lw=2, label=lab)
-        sim = meta["sim_start"] + l.t_wall_s * meta["compression"] / 60.0
-        axes[1].plot((sim % 1440) / 60.0, l.p95.clip(upper=6000), color=COL[n], lw=1.4)
+        sim = meta["sim_start"] + lb.t_wall_s * meta["compression"] / 60.0
+        axes[1].plot((sim % 1440) / 60.0, lb.p95.clip(upper=6000), color=COL[n], lw=1.4)
     t = list(runs.values())[0][1]
     axes[0].plot(hour(t), t.offered_rate / CAPACITY, color=GREY, lw=1.4, label="Demand (pods needed)")
     axes[0].set_ylabel("Ready pods"); axes[0].legend(frameon=False); axes[0].set_title(title)
@@ -121,7 +121,7 @@ def fig_failure():
     r = _run("failure", 1)
     if not r:
         return
-    meta, t, l = r
+    meta, t, lb = r
     fig, ax = plt.subplots(figsize=(7.2, 3))
     ax.plot(hour(t), t.offered_rate / CAPACITY, color=GREY, lw=1.4, label="Demand (pods needed)")
     ax.step(hour(t), t.ready, where="post", color=BLUE, lw=2, label="Ready pods")

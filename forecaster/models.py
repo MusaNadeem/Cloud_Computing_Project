@@ -86,7 +86,6 @@ class HoltWintersDaily:
             self._fit_params(y)
             self._last_fit = n
         level, seas = self._run(y)
-        done = len(self._buckets(series))
         # forecast of bucket j (absolute bucket index) uses seas[j % P]; the
         # seasonal array is indexed relative to the start of `y`.
         base = len(y)

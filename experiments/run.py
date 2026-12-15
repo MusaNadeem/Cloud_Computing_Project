@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import subprocess
 import threading
 import time
@@ -16,7 +15,6 @@ import requests
 
 from experiments.scenarios import SCENARIOS
 from loadgen.replay import run as run_load, trace_rate_fn
-from loadgen.traffic import live_rate
 
 URL = "http://localhost:30080/work"
 PROM = "http://localhost:30090"

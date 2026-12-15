@@ -56,7 +56,6 @@ def run_metrics(d: Path) -> dict:
         p99_ok_ms=st.get("p99_ok_ms", math.nan), p95_all_ms=st.get("p95_all_ms", math.nan), slo_violation_time_pct=float(bad_bins),
     )
     if ts.forecast_fmax.notna().any() and ts.floor.notna().any() and meta["spec"]["mode"] == "predictive":
-        n = len(ts)
         steps = int(round(H / step_sim))
         fut = pd.Series(demand).rolling(steps).max().shift(-steps).to_numpy()
         ok = ~np.isnan(fut) & (fut > 1)
