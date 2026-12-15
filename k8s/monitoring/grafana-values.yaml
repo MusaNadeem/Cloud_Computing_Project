@@ -1,0 +1,10 @@
+adminPassword: predictscale
+service: {type: NodePort, nodePort: 30300}
+resources: {requests: {cpu: 50m, memory: 128Mi}}
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, type: prometheus, url: "http://prometheus-server.monitoring.svc", isDefault: true, access: proxy}
+sidecar:
+  dashboards: {enabled: true, label: grafana_dashboard}

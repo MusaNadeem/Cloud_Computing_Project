@@ -1,0 +1,9 @@
+alertmanager: {enabled: false}
+prometheus-pushgateway: {enabled: false}
+prometheus-node-exporter: {enabled: false}
+kube-state-metrics: {enabled: true}
+server:
+  global: {scrape_interval: 5s, scrape_timeout: 4s}
+  persistentVolume: {enabled: false}
+  service: {type: NodePort, nodePort: 30090}
+  resources: {requests: {cpu: 100m, memory: 256Mi}}

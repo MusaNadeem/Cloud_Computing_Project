@@ -1,0 +1,25 @@
+# kind cluster for PredictScale. The kube-controller-manager flags shorten the
+# HPA control loop so that time-compressed experiments stay meaningful.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: predictscale
+kubeadmConfigPatches:
+  - |
+    kind: ClusterConfiguration
+    controllerManager:
+      extraArgs:
+        horizontal-pod-autoscaler-sync-period: "5s"
+        horizontal-pod-autoscaler-cpu-initialization-period: "10s"
+        horizontal-pod-autoscaler-initial-readiness-delay: "5s"
+        horizontal-pod-autoscaler-downscale-stabilization: "30s"
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # sample app (NodePort)
+        hostPort: 30080
+      - containerPort: 30300   # Grafana (NodePort)
+        hostPort: 30300
+      - containerPort: 30090   # Prometheus (NodePort)
+        hostPort: 30090
+  - role: worker
+  - role: worker

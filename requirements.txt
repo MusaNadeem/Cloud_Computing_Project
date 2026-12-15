@@ -1,0 +1,14 @@
+numpy
+pandas
+statsmodels
+scipy
+matplotlib
+aiohttp
+requests
+fastapi
+uvicorn
+pydantic
+kubernetes
+pytest
+ruff
+pyyaml
