@@ -39,6 +39,7 @@ for the time range of a past run. Example from a short predictive demo run (not 
 experiments/run_all.sh                                        # whole matrix, ~5 h
 .venv/bin/python -m analysis.summary && .venv/bin/python -m analysis.charts
 .venv/bin/python -m forecaster.evaluate [--sarima]            # forecast cross-validation
+.venv/bin/python -m analysis.cost                             # cost from measured pod-hours, A2 prices
 .venv/bin/python -m pytest -q tests
 ```
 Do not run anything CPU-heavy on the laptop while the matrix runs: it shares cores with the cluster.
