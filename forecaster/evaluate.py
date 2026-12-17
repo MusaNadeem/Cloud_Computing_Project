@@ -13,7 +13,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from forecaster.models import (HoltWintersDaily, SarimaDaily, SeasonalNaiveWeekly,
+from forecaster.models import (FourierWeekly, HoltWintersDaily, SarimaDaily, SeasonalNaiveWeekly,
                                MIN_PER_DAY, MIN_PER_WEEK)
 from loadgen.traffic import SURGE_DOW, history
 
@@ -25,12 +25,15 @@ def is_surge_window(t: int) -> bool:
     return m // MIN_PER_DAY == SURGE_DOW and 8 * 60 <= m % MIN_PER_DAY < 15 * 60
 
 
-def run(weeks=7, test_weeks=2, step=30, seed=7, sarima=False, sarima_step=240):
+def run(weeks=7, test_weeks=2, step=30, seed=7, sarima=False, sarima_step=240,
+        fourier=False):
     y = history(weeks, seed=seed)
     start = (weeks - test_weeks) * MIN_PER_WEEK
     models = [SeasonalNaiveWeekly(), HoltWintersDaily()]
     if sarima:
         models.append(SarimaDaily())
+    if fourier:
+        models.append(FourierWeekly())
     rows = []
     for M in models:
         st = sarima_step if M.name == "sarima" else step
@@ -63,9 +66,11 @@ def summarise(df: pd.DataFrame) -> pd.DataFrame:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--sarima", action="store_true")
+    ap.add_argument("--fourier", action="store_true")
+    ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default="results/forecast_cv")
     a = ap.parse_args()
-    df = run(sarima=a.sarima)
+    df = run(sarima=a.sarima, fourier=a.fourier, seed=a.seed)
     df.to_csv(a.out + "_raw.csv", index=False)
     s = summarise(df)
     s.to_csv(a.out + "_summary.csv", index=False)
