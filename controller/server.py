@@ -58,13 +58,15 @@ class State:
         self.lock = threading.Lock()
         self.cfg = PolicyConfig(
             capacity_per_pod=float(os.getenv("CAPACITY_PER_POD", "35")),
-            max_replicas=int(os.getenv("MAX_REPLICAS", "14")))
+            max_replicas=int(os.getenv("MAX_REPLICAS", "14")),
+            hold_on_underforecast=os.getenv("FALLBACK_HOLD_ON_UNDERFORECAST", "false").lower() == "true")
         self.configured = False
         self.reset_runtime()
 
     def reset_runtime(self):
         self.models = {"seasonal_naive": SeasonalNaiveWeekly(), "holt_winters": HoltWintersDaily()}
         self.err = {k: deque(maxlen=ROLL_N) for k in self.models}
+        self.signed = {k: deque(maxlen=ROLL_N) for k in self.models}   # forecast - actual (F_max), in %
         self.pending = {k: deque() for k in self.models}
         self.engine = PolicyEngine(self.cfg)
         self.series = np.zeros(0)
@@ -151,6 +153,7 @@ def _cycle():
                 # 1-3 minute lag of the Prometheus rate() signal during ramps.
                 a_max = max(float(np.max(act)), 1.0)
                 S.err[name].append(abs(float(np.max(pred)) - a_max) / a_max * 100)
+                S.signed[name].append((float(np.max(pred)) - a_max) / a_max * 100)
         # 2. new forecasts
         fmax = {}
         for name, m in S.models.items():
@@ -161,7 +164,8 @@ def _cycle():
         S.selected = min(scored, key=scored.get) if scored else "seasonal_naive"
         roll = float(np.mean(S.err[S.selected])) if len(S.err[S.selected]) >= 10 else None
         age = (now - S.last_sample_sim) if S.last_sample_sim is not None else 99.0
-        d = S.engine.decide(now, fmax[S.selected], age, roll)
+        under = len(S.signed[S.selected]) >= 5 and float(np.mean(list(S.signed[S.selected])[-5:])) < 0
+        d = S.engine.decide(now, fmax[S.selected], age, roll, underforecast=under)
         ttl_sim = 2.0                                         # 120 s in the design
         S.rec = {"floor": d.floor, "reason": d.reason, "fallback": d.fallback,
                  "model": S.selected, "fmax": fmax[S.selected], "sim_min": now,

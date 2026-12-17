@@ -27,8 +27,16 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
   reactive. Here reactive is cheaper only because it falls behind demand during the surge.
 * Forecast error at the 15-min horizon: seasonal-naive 4.3 % MAPE, SARIMA 8.8 %, daily Holt-Winters
   30.7 % (fails on the weekly surge). In live runs F_max error was 5.8 %.
-* Unforecast x3.5 burst (2 runs): predictive failed 7.4 % of requests vs 17.4 % for reactive, because
-  the level-adjusted forecast reacts faster than the HPA, not because it predicts the burst. Both fail.
+* Unforecast x3.5 burst: both policies fail. Predictive failed fewer requests in the first matrix
+  (7.4 % vs 17.4 %), but the timelines do **not** show that the forecast caused this. The forecast fell during
+  the burst (the served-rate signal drops when pods are overloaded), the HPA asked for more pods before the
+  floor rose, and one reactive run had already scaled down to 1 pod before the burst. Reactive rep 2 was later
+  found to be contaminated (leftover `minReplicas = 3`, now fixed in the runner and repeated). See `docs/results.md`.
+* Known flaw: the fallback can reset the floor in the middle of a burst. A fix (hold the floor while demand is
+  above the forecast) is being evaluated as a separate variant, not as a replacement of the first results.
+* Reactive runs showed ready pods dropping to 0 at the surge. A teammate's rerun suggests overloaded pods time
+  out on the 1 s readiness probe and then fail liveness and restart; the original runs did not record restarts,
+  so this is one rerun, not a confirmed result.
 * Forecaster killed before the surge (2 runs): the floor resets within the 2-minute TTL and the HPA
   scales alone, so the forecaster is not a single point of failure (about 1 % failed requests, like reactive).
 

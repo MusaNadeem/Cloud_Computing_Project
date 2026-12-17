@@ -18,4 +18,14 @@ SCENARIOS = {
     # E. control plane killed before the surge: reactive path must still work
     "failure": dict(mode="predictive", start=WED + 9 * H, end=WED + 11.5 * H,
                     kill_cp_at=WED + 9.5 * H),
+    # --- variants added after the first matrix (see docs/results.md) ---
+    # F. stronger reactive baseline: 30 % CPU target instead of 50 %
+    "reactive_tuned": dict(mode="reactive", hpa="k8s/hpa-reactive-tuned.yaml",
+                           start=WED + 9 * H, end=WED + 14.5 * H),
+    # G. fallback fix: hold the floor (do not reset it) while demand is above the forecast
+    "spike_predictive_hold": dict(mode="predictive", start=THU + 11 * H, end=THU + 13 * H,
+                                  spike=(THU + 11.75 * H, 20, 3.5),
+                                  cp_env={"FALLBACK_HOLD_ON_UNDERFORECAST": "true"}),
+    "predictive_hold": dict(mode="predictive", start=WED + 9 * H, end=WED + 14.5 * H,
+                            cp_env={"FALLBACK_HOLD_ON_UNDERFORECAST": "true"}),
 }

@@ -42,14 +42,22 @@ def wait_ready(n, timeout=180):
 
 
 def reset_cluster(sc, c):
-    kube("-n", "demo", "delete", "hpa", "webapp", "--ignore-not-found")
+    # Stop the agent FIRST and wait until it is gone: a dying agent used to patch the fresh HPA
+    # with a stale floor (contaminated spike_reactive rep 2 with minReplicas=3).
     kube("-n", "predictscale", "scale", "deploy/agent", "--replicas=0")
+    kube("-n", "predictscale", "wait", "--for=delete", "pod", "-l", "app=agent", "--timeout=90s", check=False)
+    kube("-n", "demo", "delete", "hpa", "webapp", "--ignore-not-found")
     n = sc.get("replicas", INITIAL_REPLICAS)
     kube("-n", "demo", "scale", "deploy/webapp", f"--replicas={n}")
     wait_ready(n)
     if sc["mode"] in ("reactive", "predictive"):
-        kube("apply", "-f", str(ROOT / "k8s/hpa-reactive.yaml"))
+        kube("apply", "-f", str(ROOT / sc.get("hpa", "k8s/hpa-reactive.yaml")))
+        got = kube("-n", "demo", "get", "hpa", "webapp", "-o", "jsonpath={.spec.minReplicas}")
+        if got != "1":
+            raise RuntimeError(f"HPA minReplicas is {got} at start, expected 1")
     if sc["mode"] == "predictive":
+        env = {"FALLBACK_HOLD_ON_UNDERFORECAST": "false", **sc.get("cp_env", {})}
+        kube("-n", "predictscale", "set", "env", "deploy/controlplane", *[f"{k}={v}" for k, v in env.items()])
         kube("-n", "predictscale", "scale", "deploy/controlplane", "--replicas=1")
         kube("-n", "predictscale", "rollout", "status", "deploy/controlplane", "--timeout=120s")
 

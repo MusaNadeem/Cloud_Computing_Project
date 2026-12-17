@@ -62,3 +62,23 @@ def test_fallback_on_high_rolling_error():
     e = PolicyEngine(CFG)
     d = e.decide(0, 180, 0, rolling_mape=40)
     assert d.fallback and d.reason == "high_error"
+
+
+def test_hold_variant_keeps_floor_when_demand_is_above_forecast():
+    e = PolicyEngine(PolicyConfig(hold_on_underforecast=True))
+    e.decide(0, 180, 0)
+    d = e.decide(1, 180, 0, rolling_mape=40, underforecast=True)
+    assert not d.fallback and d.reason == "high_error_hold" and d.floor == e.floor == 7
+
+
+def test_hold_variant_still_resets_when_forecast_is_too_high():
+    e = PolicyEngine(PolicyConfig(hold_on_underforecast=True))
+    e.decide(0, 180, 0)
+    d = e.decide(1, 180, 0, rolling_mape=40, underforecast=False)
+    assert d.fallback and d.floor == 1
+
+
+def test_default_policy_is_unchanged_by_the_variant():
+    e = PolicyEngine(PolicyConfig())
+    e.decide(0, 180, 0)
+    assert e.decide(1, 180, 0, rolling_mape=40, underforecast=True).fallback

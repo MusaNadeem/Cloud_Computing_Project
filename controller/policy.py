@@ -22,6 +22,9 @@ class PolicyConfig:
     stale_after_min: float = 3.0     # input older than this -> fallback
     missed_cycles: int = 2           # forecast missing this many cycles -> fallback
     mape_fallback: float = 25.0      # rolling MAPE above this -> fallback
+    # Variant (off by default so the first experiment matrix stays reproducible): when the error is
+    # high because demand is ABOVE the forecast, keep the current floor instead of resetting it.
+    hold_on_underforecast: bool = False
 
 
 def required_pods(fmax: float, cfg: PolicyConfig) -> int:
@@ -53,7 +56,7 @@ class PolicyEngine:
         return Decision(self.floor, reason, True)
 
     def decide(self, now: float, fmax: float | None, data_age_min: float,
-               rolling_mape: float | None = None) -> Decision:
+               rolling_mape: float | None = None, underforecast: bool = False) -> Decision:
         cfg = self.cfg
         if fmax is None:
             self._missed += 1
@@ -64,6 +67,9 @@ class PolicyEngine:
         if data_age_min > cfg.stale_after_min:
             return self._fallback("stale_data")
         if rolling_mape is not None and rolling_mape > cfg.mape_fallback:
+            if cfg.hold_on_underforecast and underforecast:
+                # demand is above the forecast: resetting the floor would remove capacity under load
+                return Decision(self.floor, "high_error_hold", False)
             return self._fallback("high_error")
 
         raw = required_pods(fmax, cfg)
