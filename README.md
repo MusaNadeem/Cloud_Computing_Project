@@ -1,5 +1,7 @@
 # PredictScale – Predictive Autoscaling for Kubernetes Workloads
 
+[![CI](https://github.com/nowayitsme-eng/Cloud_Computing_Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nowayitsme-eng/Cloud_Computing_Project/actions/workflows/ci.yml)
+
 SE-315 Cloud Computing, BESE-15A (Track A: Solutions for Cloud).
 Ali Abdullah (501454), Musa Nadeem (501775), Omer Irfan (502830). Instructor: Ayesha Maqbool.
 
