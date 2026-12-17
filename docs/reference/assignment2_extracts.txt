@@ -1,0 +1,377 @@
+EXTRACTS FROM ASSIGNMENT 2 (text only; tables are flattened one cell per line).
+For the formatted tables use Assignment_2_..._OmerIrfan_502830.pdf in the project folder.
+
+######## 1.6 NON-FUNCTIONAL REQUIREMENTS (NFR1-NFR11)
+1.6 Non-functional requirements and measurable objectives
+Table 5. Non-functional requirements and measurable performance and availability objectives
+ID
+Category
+Objective (measurable)
+NFR1
+Availability
+Control plane availability of at least 99.9 % per month (about 44 minutes of downtime). The customer workload's scaling must not depend on it (reactive path independent).
+NFR2
+Fallback reliability
+After a stale, missing or failed forecast the floor is reset within 2 control cycles (2 minutes); fallback is tested monthly.
+NFR3
+Surge performance
+Managed application keeps p95 latency below 300 ms during surges, with no minutes of capacity saturation on forecastable surges.
+NFR4
+Forecast accuracy
+MAPE of at most 15 % at the 15-minute horizon on seasonal workloads; automatic fallback if rolling MAPE exceeds 25 %.
+NFR5
+Efficiency
+At least 10 % lower scaling-sensitive cost than a reactive HPA baseline on the reference workload (design estimate 9.9 % net, 21.2 % fewer node-hours).
+NFR6
+Stability
+No more than 2 scale-direction reversals per workload per hour; zero failed readiness events caused by scale-down.
+NFR7
+Latency of the loop
+Metric to recommendation in at most 90 s (95th percentile).
+NFR8
+Scalability
+Support 120 tenants on the base cluster by adding nodes (3 base nodes up to 5) without redesign.
+NFR9
+Security and privacy
+TLS 1.2 or higher, mutual TLS for agents, encryption at rest, least-privilege access, no collection of request payloads or personal data.
+NFR10
+Recoverability
+Recovery point objective 15 minutes, recovery time objective 1 hour for the control plane.
+NFR11
+Maintainability
+Zero-downtime rolling updates; versioned APIs and forecasting configuration; infrastructure fully described as code.
+
+
+######## 4.7 TABLE 17 and 4.8 TABLE 18
+4.7 Effect of elasticity on performance and cost
+A design-time simulation of one surge day (a weekly registration event, 6-minute ramp from 1,600 to 6,000 req/s) compares the three policies (Figure 5). Pod start-up takes 4 minutes in the model, forecast error is within 6 %, and parameters are in Appendix C. The result is illustrative and will be replaced by measurements in Deliverable 3.
+
+Figure 5. Illustrative elasticity on a surge day: fixed reserve, reactive HPA and predictive floor.
+Table 17. Simulated surge day (24 hours)
+Policy
+Pod-hours
+Average pod utilisation
+Minutes below required capacity
+Requests above capacity
+Fixed reserve (120 pods)
+2,880
+14 %
+0
+0.00 %
+Reactive HPA (50 % target)
+817
+49 %
+4
+0.22 %
+Predictive floor + reactive HPA
+650
+61 %
+0
+0.00 %
+
+Over the month, the bottom-up model gives 17,199 pod-hours for the reactive policy and 13,009 for the predictive one (24.4 % fewer), which becomes 21.2 % fewer node-hours after the minimum-node floor and the transition overhead. The reactive baseline in this simulation is generous (50 % target), so a real reactive configuration with a higher target would show larger shortfalls, while a lower target would show higher cost. Deliverable 3 will measure both.
+4.8 Metrics for evaluating elasticity and performance
+The metrics follow the elasticity concepts of Herbst, Kounev and Reussner [12], which separate under-provisioning from over-provisioning in both time and magnitude.
+Table 18. Evaluation metrics to be collected during implementation
+Metric
+Definition
+Target
+Under-provisioning time share
+Share of time that ready capacity is below demand
+About 0 % on forecastable surges
+Over-provisioning time share and amount
+Share of time and average excess pods above the needed count
+At least 20 % lower than reactive
+Replica-hours and node-hours
+Sum of ready pods (or nodes) over the replay window
+At least 24 % fewer pod-hours than reactive
+Latency distribution
+p50, p95, p99 response time during surges
+p95 below 300 ms; lower than reactive
+Time to ready
+Time from scale decision to ready pod
+Recorded; used to set the horizon
+Forecast error
+MAE and MAPE of predicted vs actual request rate
+MAPE at most 15 %
+Scaling stability
+Scale-direction reversals per hour; failed readiness events
+
+######## 5.3 CLOUD CUSTOMER PERSPECTIVE
+5.3 Cloud customer perspective
+Table 23. Monthly scaling-sensitive cost of the customer under each option (USD)
+Item
+Fixed reserve
+Reactive HPA
+Predictive (PredictScale)
+Non-cloud (on-premises)
+EKS control plane (0.10 USD/h x 730 h)
+$73.00
+$73.00
+$73.00
+n/a
+Worker nodes (m5.large, 0.096 USD/h)
+$2,803.20 (40.0 nodes)
+$562.04 (8.02 nodes)
+$443.13 (6.32 nodes)
+n/a
+PredictScale fee (Pro) + in-cluster agent
+0.00
+0.00
+$49.00 + $7.01
+n/a
+Servers (3 x 8,000 USD over 48 months), hosting, support, admin
+n/a
+n/a
+n/a
+$500.00 + $180.00 + $200.00 + $600.00
+Total per month
+$2,876.20
+$635.04
+$572.14
+$1,480.00
+Cost per million requests
+$0.93
+$0.21
+$0.18
+$0.48
+Cost per active user (25,000 students)
+$0.115
+$0.025
+$0.023
+$0.059
+
+
+Figure 8. Customer monthly cost by option (reference workload, scaling-sensitive costs only).
+•  Operational saving: compared with the reactive HPA (Figure 8), the customer saves $118.91 per month in nodes, pays $49.00 for the service and about $7.01 for the agent, giving a net saving of $62.90 per month (9.9 %). Against a fixed over-provisioned reserve the saving is $2,304 (80 %).
+•  Migration and onboarding cost: about 32 engineer-hours ($600) for installation, the 7-day forecast-only trial and validation. Payback is about 9.5 months against a reactive baseline and under 1 month against a fixed reserve.
+•  Benefit of elasticity: the saving comes from 21.2 % fewer node-hours, not from degrading service; capacity is also ready before surges, which protects user experience.
+•  Risk of increasing demand: if traffic grows 50 %, the gross saving rises to $164 and the net saving to $108 (12.0 %), but pod-hours approach the Pro allowance (21,900); the customer then pays overage or moves to Enterprise. A maximum-replicas limit protects against bill shock from wrong forecasts.
+•  Comparison with a non-cloud solution: three on-premises servers sized for the peak cost about $1,480 per month ($24,000 up-front), which is 2.6 times the predictive cloud cost, and cannot release capacity when demand falls. The comparison excludes data transfer and assumes server prices, so it is indicative only.
+
+######## APPENDIX A. CALCULATIONS (prices, node-hours, provider cost)
+Appendix A. Calculations
+A.1 Pod and node sizing for the customer workload
+Formulas: reactive pods = max(2, ceil(req/s / (100 x 0.50))); predictive pods = max(2, ceil(req/s x 1.10 / (100 x 0.75))); nodes = max(2, ceil(pods / 3)). Three pods fit on one m5.large (2 vCPU, about 1.6 vCPU usable after system overhead, pod request 0.5 vCPU).
+Table 31. Sizing results
+Scenario
+req/s
+Reactive pods
+Predictive pods
+Reactive nodes
+Predictive nodes
+Low
+300
+6
+5
+2
+2
+Normal
+1,600
+32
+24
+11
+8
+Peak
+6,000
+120
+88
+40
+30
+
+A.2 Customer node-hours and monthly cost
+Table 32. Node-hours by scenario
+Scenario
+Hours
+Reactive nodes
+Reactive node-hours
+Predictive nodes
+Predictive node-hours
+Low
+335.8
+2
+671.6
+2
+671.6
+Normal
+365.0
+11
+4,015.0
+8
+2,920.0
+Peak
+29.2
+40
+1,168.0
+30
+876.0
+Transition overhead (predictive)
+
+
+
+
+148.3
+Total node-hours
+730
+avg 8.02
+5,854.6
+avg 6.32
+4,615.9
+Worker-node cost (x 0.096 USD)
+
+
+$562.04
+
+$443.13
+
+Transition overhead = (0.25 h pre-scale + 0.17 h longer cooldown) x (30 low-to-normal transitions x 6 extra nodes + 8 normal-to-peak transitions x 22 extra nodes) = 148.3 node-hours. Gross saving = $562.04 − $443.13 = $118.91. Net saving = gross saving − $49.00 fee − $7.01 agent = $62.90. Fixed reserve = 40 nodes x 730 h x 0.096 = $2,803.20. Agent = 0.1 node x 0.096 x 730 = $7.01.
+A.3 Provider cost line items (USD per month)
+Table 33. Detailed provider costs
+Item
+Low (20)
+Normal (60)
+Peak (120)
+EKS control plane (0.10 x 730 h)
+$73.00
+$73.00
+$73.00
+Worker nodes (m5.large 0.096 x 730 h)
+$210.24
+$210.24
+$350.40
+RDS db.t4g.small Multi-AZ (0.064 x 730 h)
+$46.72
+$46.72
+$46.72
+RDS storage (0.23 per GB, 20/20/50 GB)
+$4.60
+$4.60
+$11.50
+EBS gp3 (4 GB per tenant x 0.08)
+$6.40
+$19.20
+$38.40
+S3 Standard (1.5 GB per tenant x 0.023)
+$0.69
+$2.07
+$4.14
+ALB hourly + LCU (0.0225 + 0.008 per LCU-h)
+$22.27
+$22.27
+$28.11
+NAT: 2 gateways x 0.045 x 730 h + 1 GB per tenant x 0.045
+$66.60
+$68.40
+$71.10
+Data transfer out (1 GB per tenant x 0.09)
+$1.53
+$5.40
+$14.04
+CloudWatch logs (0.3 GB per tenant x 0.50)
+$3.00
+$9.00
+$18.00
+Security services, domain and DNS (assumed)
+$30.00
+$30.00
+$30.00
+Card-processing fees (3 % of revenue, assumed)
+$28.60
+$88.39
+$190.34
+Staff: (0.2 + 0.005 x tenants) FTE x 3,000
+$900.00
+$1,500.00
+$2,400.00
+Total monthly operating cost
+$1,393.64
+$2,079.29
+$3,275.75
+
+A.4 Provider revenue by tier at normal demand
+Table 34. Revenue at 60 customers (usage factor 1.00)
+Tier
+Customers
+Base fees
+Overage
+Revenue
+Starter
+33.0
+$627.00
+$96.36
+$723.36
+Pro
+21.0
+$1,029.00
+$0.00
+$1,029.00
+Enterprise
+6.0
+$1,194.00
+$0.00
+$1,194.00
+Total
+60
+$2,850.00
+$96.36
+$2,946.36
+
+Average managed pod-hours per customer per month are assumed to be 4,380 (Starter), 13,000 (Pro; matches the reference workload) and 87,600 (Enterprise). Overage arises only when usage exceeds the included allowance (for Starter, 730 extra pod-hours at 0.004 USD).
+A.5 Break-even derivation
+Table 35. Revenue and cost around the break-even point
+Customers
+Revenue
+Cost
+Profit
+30
+$1,473.18
+$1,565.91
+−$92.73
+33
+$1,620.50
+$1,617.24
+$3.25
+36
+$1,767.82
+$1,668.58
+$99.23
+60
+$2,946.36
+$2,079.29
+$867.07
+
+Break-even is the smallest customer count with Profit ≥ 0. Revenue per customer averages $49.11 at the assumed tier mix, so about 33 customers are needed to cover roughly $1,617 of cost. The small steps in the cost line of Figure 7 are the extra worker nodes (above 60 and above 90 customers) and the larger database storage (above 90).
+A.6 Pricing inputs
+Table 36. AWS list prices used (US East, N. Virginia, on-demand)
+Item
+Price
+Source
+EKS control plane
+0.10 USD per hour (about 73 USD per month)
+[1]
+EC2 m5.large (2 vCPU, 8 GiB)
+0.096 USD per hour
+[2], [3]
+RDS PostgreSQL db.t4g.small, Multi-AZ
+about 0.064 USD per hour; gp3 storage 0.23 USD per GB-month (Multi-AZ)
+[4]
+NAT gateway
+0.045 USD per hour and 0.045 USD per GB processed
+[5]
+Application Load Balancer
+0.0225 USD per hour plus 0.008 USD per LCU-hour
+[6]
+S3 Standard
+0.023 USD per GB-month (first 50 TB)
+[7]
+EBS gp3
+0.08 USD per GB-month
+[8]
+Data transfer out to the internet
+0.09 USD per GB (inbound is free)
+[2]
+CloudWatch Logs ingestion
+0.50 USD per GB
+AWS CloudWatch pricing page (list price used; not separately cited)
+
+Prices change over time. Figures were checked in December 2026 against the AWS pricing pages and should be re-checked on the date of any real purchase decision.

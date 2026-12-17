@@ -1,0 +1,37 @@
+SE-315 CLOUD COMPUTING - Final Project Deliverable 3: Cloud Solution Implementation and Demonstration
+(Copy of the brief as pasted by Ali. The paste was cut off after "Deployment instructions" in section 4,
+so section 4 may continue with more required items. Check the original on LMS.)
+
+Group project, 3-4 students, 35 marks. CLO-4 (primary), CLO-2 (supporting).
+Submission: working prototype, live demonstration, source code and experimental evidence.
+
+1. Objective: implement and demonstrate a working prototype of the solution from Assignments 1 and 2.
+   Track A (Solutions for Cloud) or Track B (Solutions on Cloud). Both tracks must demonstrate resource
+   utilization, workload elasticity, performance, operational feasibility and economic implications.
+
+3. Mandatory demonstration components (all groups)
+ 3.1 Working system demonstration: deployed system, major functionality, role of the cloud technologies,
+     component interaction, data storage/processing/service communication, differences between design
+     and implementation. Must be accessible during the demo.
+ 3.2 Cloud deployment and resource management: resources used, their configuration and associated costs
+     (VMs, containers, Kubernetes, storage/database, serverless, load balancing, monitoring).
+ 3.3 Workload and elasticity experiment: at least three scenarios (Low, Normal, Peak demand). Table with
+     rows: number of users/jobs; requests or jobs processed; CPU utilization; memory utilization; number of
+     VMs/containers/instances; response time or job completion time; throughput; estimated operating cost
+     (columns Low / Normal / Peak). Explain: how resources respond to increased demand; automatic or manual
+     scaling; how resources are released when demand drops; bottlenecks; how workload variation affects
+     performance and cost. Needs actual measurements, screenshots, monitoring records or logs.
+ 3.4 Operational feasibility: at least two operational scenarios (e.g. restart failed container, replace
+     failed node, deploy updated version, add/remove resources, backup/recovery, monitor consumption,
+     resolve a bottleneck, load balancing/service recovery). At least one must be a software update,
+     service modification or infrastructure change. Explain implications for availability, reliability,
+     security and cost.
+ 3.5 Economic and revenue model validation: revisit the Assignment 2 model and validate it with the
+     implementation and results. Provider view: resource consumption, compute/storage/network cost, opex,
+     pricing model, revenue at different usage levels, utilization and profitability. Customer view: cost
+     of the service, cost per user/transaction/request/job, financial benefit, cost at low and peak demand,
+     expected savings vs an alternative. Compare initial estimates with costs from the actual implementation
+     or published cloud pricing (free-tier or local infrastructure may be priced as a commercial deployment).
+
+4. Required demonstration evidence: working prototype, source code and configuration files, deployment
+   instructions, ... (cut off in the paste)
