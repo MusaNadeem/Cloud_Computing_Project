@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 
-from forecaster.models import MIN_PER_DAY, MIN_PER_WEEK, SeasonalNaiveWeekly
+from forecaster.evaluate import is_surge_window
+from forecaster.models import MIN_PER_DAY, MIN_PER_WEEK, HoltWintersDaily, SeasonalNaiveWeekly
 from loadgen.traffic import base_rate
 
 # Tuesday 12:00 in the third week, a normal weekday
@@ -51,3 +52,50 @@ def test_seasonal_naive_short_history_returns_recent_mean():
 def test_seasonal_naive_output_length(h):
     assert SeasonalNaiveWeekly().forecast(weekly_signal(T), h).shape == (h,)
     assert SeasonalNaiveWeekly().forecast(weekly_signal(100), h).shape == (h,)
+
+
+class NoFit(HoltWintersDaily):
+    """Fails the test if the fallback path tries to fit parameters."""
+
+    def _fit_params(self, y):
+        raise AssertionError("must not fit on short history")
+
+
+@pytest.mark.parametrize("n", [20, MIN_PER_DAY, 2 * MIN_PER_DAY - 1])
+def test_holt_winters_short_history_returns_recent_mean(n):
+    y = weekly_signal(n)
+    f = NoFit().forecast(y, 15)
+    np.testing.assert_allclose(f, np.full(15, y[-15:].mean()))
+
+
+def test_holt_winters_fits_once_two_days_are_available():
+    with pytest.raises(AssertionError, match="must not fit"):
+        NoFit().forecast(weekly_signal(2 * MIN_PER_DAY), 15)
+
+
+# 1 and 4 leftover minutes: history does not end on a 5-minute bucket boundary
+@pytest.mark.parametrize("extra", [0, 1, 4])
+def test_holt_winters_output_length(extra):
+    y = weekly_signal(3 * MIN_PER_DAY + extra)
+    model = HoltWintersDaily()
+    for h in (1, 15, 60):
+        f = model.forecast(y, h)
+        assert f.shape == (h,)
+        assert np.all(np.isfinite(f)) and np.all(f > 0)
+
+
+WED = 2 * MIN_PER_DAY
+
+
+@pytest.mark.parametrize("minute, expected", [
+    (WED + 8 * 60 - 1, False),                  # Wed 07:59
+    (WED + 8 * 60, True),                       # Wed 08:00, start is inclusive
+    (WED + 10 * 60, True),                      # Wed 10:00, surge onset
+    (WED + 15 * 60 - 1, True),                  # Wed 14:59
+    (WED + 15 * 60, False),                     # Wed 15:00, end is exclusive
+    (WED - MIN_PER_DAY + 10 * 60, False),       # Tue 10:00
+    (WED + MIN_PER_DAY + 10 * 60, False),       # Thu 10:00
+])
+def test_is_surge_window_boundaries(minute, expected):
+    assert is_surge_window(minute) is expected
+    assert is_surge_window(minute + 5 * MIN_PER_WEEK) is expected   # same in any week
