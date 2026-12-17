@@ -23,7 +23,7 @@ class PolicyConfig:
     missed_cycles: int = 2           # forecast missing this many cycles -> fallback
     mape_fallback: float = 25.0      # rolling MAPE above this -> fallback
     # Variant (off by default so the first experiment matrix stays reproducible): when the error is
-    # high because demand is ABOVE the forecast, keep the current floor instead of resetting it.
+    # high because demand is ABOVE the forecast, do not reset the floor. It may still rise, but not fall.
     hold_on_underforecast: bool = False
 
 
@@ -66,11 +66,12 @@ class PolicyEngine:
         self._missed = 0
         if data_age_min > cfg.stale_after_min:
             return self._fallback("stale_data")
+        hold = False
         if rolling_mape is not None and rolling_mape > cfg.mape_fallback:
-            if cfg.hold_on_underforecast and underforecast:
-                # demand is above the forecast: resetting the floor would remove capacity under load
-                return Decision(self.floor, "high_error_hold", False)
-            return self._fallback("high_error")
+            # demand above the forecast: resetting the floor would remove capacity under load
+            hold = cfg.hold_on_underforecast and underforecast
+            if not hold:
+                return self._fallback("high_error")
 
         raw = required_pods(fmax, cfg)
         target = max(cfg.min_replicas, min(cfg.max_replicas, raw))
@@ -82,6 +83,8 @@ class PolicyEngine:
         if new > self.floor:
             new = min(new, self.floor + cfg.max_step_up)  # step-size limit
             reason = "scale_up"
+        elif hold:
+            new, reason = self.floor, "high_error_hold"   # may rise (above), never falls
         elif new < self.floor:
             if self.floor - new <= cfg.hysteresis_pods:
                 new, reason = self.floor, "hysteresis_hold"

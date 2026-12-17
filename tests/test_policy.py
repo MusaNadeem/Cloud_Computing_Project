@@ -1,4 +1,5 @@
 from controller.policy import PolicyConfig, PolicyEngine, required_pods
+from experiments.scenarios import SCENARIOS
 
 CFG = PolicyConfig()
 
@@ -64,11 +65,36 @@ def test_fallback_on_high_rolling_error():
     assert d.fallback and d.reason == "high_error"
 
 
-def test_hold_variant_keeps_floor_when_demand_is_above_forecast():
+def test_hold_variant_raises_floor_when_demand_is_above_forecast():
+    e = PolicyEngine(PolicyConfig(hold_on_underforecast=True))
+    e.decide(0, 50, 0)
+    assert e.floor == 3
+    d = e.decide(1, 180, 0, rolling_mape=40, underforecast=True)
+    assert not d.fallback and d.reason == "scale_up" and d.floor == e.floor == 8
+
+
+def test_hold_variant_raise_respects_step_limit_and_maximum():
+    e = PolicyEngine(PolicyConfig(hold_on_underforecast=True))
+    floors = [e.decide(t, 10_000, 0, rolling_mape=40, underforecast=True).floor for t in range(4)]
+    assert floors == [7, 13, 14, 14]
+
+
+def test_hold_variant_never_lowers_floor_while_holding():
     e = PolicyEngine(PolicyConfig(hold_on_underforecast=True))
     e.decide(0, 180, 0)
-    d = e.decide(1, 180, 0, rolling_mape=40, underforecast=True)
-    assert not d.fallback and d.reason == "high_error_hold" and d.floor == e.floor == 7
+    e.decide(1, 180, 0)
+    for t in range(2, 60):                             # well past the 15-minute cooldown
+        d = e.decide(t, 10, 0, rolling_mape=40, underforecast=True)
+        assert d.floor == 8 and not d.fallback and d.reason == "high_error_hold"
+    assert e.decide(60, 10, 0, rolling_mape=10).floor == 1   # error recovered: normal scale-down again
+
+
+def test_hold_variant_still_falls_back_on_stale_or_missing_data():
+    for kwargs in (dict(fmax=180, data_age_min=5), dict(fmax=None, data_age_min=0)):
+        e = PolicyEngine(PolicyConfig(hold_on_underforecast=True, missed_cycles=1))
+        e.decide(0, 180, 0)
+        d = e.decide(1, rolling_mape=40, underforecast=True, **kwargs)
+        assert d.fallback and d.floor == 1
 
 
 def test_hold_variant_still_resets_when_forecast_is_too_high():
@@ -82,3 +108,15 @@ def test_default_policy_is_unchanged_by_the_variant():
     e = PolicyEngine(PolicyConfig())
     e.decide(0, 180, 0)
     assert e.decide(1, 180, 0, rolling_mape=40, underforecast=True).fallback
+
+
+def test_default_policy_ignores_the_underforecast_flag():
+    a, b = PolicyEngine(CFG), PolicyEngine(CFG)
+    for t in range(200):
+        fmax, mape = 20 + (t * 37) % 180, (t * 13) % 50
+        assert a.decide(t, fmax, 0, mape, underforecast=True) == b.decide(t, fmax, 0, mape)
+
+
+def test_hold_scenarios_can_run():
+    for name in ("spike_predictive_hold", "predictive_hold"):
+        assert "disabled" not in SCENARIOS[name]
