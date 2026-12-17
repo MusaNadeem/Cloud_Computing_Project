@@ -119,6 +119,22 @@ def bin_latency(results, bin_s=5.0):
     return out.reset_index().rename(columns={"bin": "t_wall_s"})
 
 
+def save_evidence(sc, out, allr):
+    """Extra evidence for Deliverable 3. Never fails a run."""
+    try:
+        if "table_from" in sc:   # level runs: raw latencies for exact percentiles in the table window
+            allr.to_csv(out / "latency_raw.csv.gz", index=False, compression="gzip")
+        if sc["mode"] == "predictive":
+            for name in ("agent", "controlplane"):
+                txt = kube("-n", "predictscale", "logs", f"deploy/{name}", "--tail=5000", check=False)
+                (out / f"{name}.log").write_text(txt + "\n")
+        if sc["mode"] in ("reactive", "predictive"):
+            (out / "hpa_describe.txt").write_text(kube("-n", "demo", "describe", "hpa", "webapp", check=False) + "\n")
+        (out / "pods.txt").write_text(kube("-n", "demo", "get", "pods", "-o", "wide", check=False) + "\n")
+    except Exception as ex:   # evidence is optional
+        print("evidence not saved:", repr(ex), flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario", choices=SCENARIOS)
@@ -173,6 +189,7 @@ def main():
                 duration_wall_s=wall1 - wall0, total_requests=len(results), stats=stats, spec=sc, wall0=wall0,
                 git=sh("git", "rev-parse", "--short", "HEAD", check=False))
     (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str))
+    save_evidence(sc, out, allr)
     print(json.dumps({"p95_ms": float(np.percentile([r[1] for r in results], 95)),
                       "errors": int(sum(r[2] != 200 for r in results)), "n": len(results)}), flush=True)
 

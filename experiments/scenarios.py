@@ -36,4 +36,7 @@ SCENARIOS = {
     "level_low": dict(mode="predictive", start=WED + 0.5 * H, end=WED + 3 * H, table_from=WED + 1 * H),
     "level_normal": dict(mode="predictive", start=THU + 10.5 * H, end=THU + 13 * H, table_from=THU + 11 * H),
     "level_peak": dict(mode="predictive", start=WED + 9.5 * H, end=WED + 12 * H, table_from=WED + 10 * H),
+    # --- live demonstration (about 6 minutes each; write to a scratch --out, not results/runs) ---
+    "demo_predictive": dict(mode="predictive", start=WED + 9.5 * H, end=WED + 10.75 * H),
+    "demo_reactive": dict(mode="reactive", start=WED + 9.5 * H, end=WED + 10.75 * H),
 }

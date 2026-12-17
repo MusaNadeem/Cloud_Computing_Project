@@ -43,6 +43,18 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
 Limitations: one workload, synthetic traffic, compressed time (Kubernetes control loops do not compress),
 small pods, a single fixed-reserve run, 2-3 repetitions per scenario. See `docs/architecture.md`.
 
+## Deliverable 3 evidence map
+
+| Brief section | Where |
+|---|---|
+| 3.1 Working system | `docs/demo.md` (live runbook), `docs/architecture.md` (components, design differences) |
+| 3.2 Deployment and resources | `docs/resources.md`, `results/platform_usage.md`, `docs/how-to-run.md` |
+| 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up, to be added) |
+| 3.4 Operational scenarios | `results/ops/` (rolling update, control-plane restart, node drain), `docs/operations.md` (to be added) |
+| 3.5 Economics | `docs/economics.md`, `analysis/cost.py` |
+| Experimental evidence | `results/` (per-run timelines, latency, agent/control-plane logs), `docs/results.md`, Grafana dashboard |
+| 4 Source, configuration, deployment instructions | this repository, `k8s/`, `docs/how-to-run.md` |
+
 ## Repository map
 `app/` sample app · `loadgen/` traffic + replay · `forecaster/` models + CV · `controller/` policy +
 control plane · `agent/` HPA floor agent · `k8s/` manifests · `experiments/` scenarios + runner ·

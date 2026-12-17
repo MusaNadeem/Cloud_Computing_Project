@@ -13,6 +13,7 @@ from prometheus_client import (CONTENT_TYPE_LATEST, Counter, Histogram,
 
 WORK_MS = float(os.getenv("WORK_MS", "5"))
 STARTUP_DELAY_S = float(os.getenv("STARTUP_DELAY_S", "0"))
+APP_VERSION = os.getenv("APP_VERSION", "dev")
 BOOT = time.monotonic()
 
 app = FastAPI(title="predictscale-sample-app")
@@ -35,6 +36,12 @@ async def work():
     LAT.observe(time.perf_counter() - t0)
     REQS.labels("200").inc()
     return {"ok": True}
+
+
+@app.get("/version")
+def version():
+    """Added in 0.3; used by the rolling-update scenario (experiments/ops.py)."""
+    return {"version": APP_VERSION}
 
 
 @app.get("/healthz")
