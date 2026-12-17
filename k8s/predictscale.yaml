@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: controlplane
-          image: predictscale/platform:0.3
+          image: predictscale/platform:0.4
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8080}]
           env:
@@ -67,7 +67,7 @@ spec:
       serviceAccountName: agent
       containers:
         - name: agent
-          image: predictscale/platform:0.3
+          image: predictscale/platform:0.4
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "agent.agent"]
           env:

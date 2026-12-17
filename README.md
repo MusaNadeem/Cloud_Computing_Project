@@ -26,7 +26,10 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
 * **Not reproduced:** the design report's estimate that predictive uses ~24 % fewer pod-hours than
   reactive. Here reactive is cheaper only because it falls behind demand during the surge.
 * Forecast error at the 15-min horizon: seasonal-naive 4.3 % MAPE, SARIMA 8.8 %, daily Holt-Winters
-  30.7 % (fails on the weekly surge). In live runs F_max error was 5.8 %.
+  30.7 %. Holt-Winters does not miss the surge, it **over-forecasts** it 3.1-4.6x: in our implementation the
+  fitted daily shape never updates (gamma = 0), so the forecast divides one weekday by another. SARIMA was
+  never tested at the 10:00 surge onset, so its 8.8 % does not show it can predict the surge
+  (`docs/forecasting.md`). In live runs F_max error was 5.8 %.
 * On the real NASA-HTTP trace (1995) the weekly seasonal-naive forecast was **worse** than simply carrying
   the last 15 minutes forward (F_max MAPE 24.3 % vs 17.6 % in July), and the trace has no repeating surge.
   The synthetic results are therefore a best case (`docs/nasa-trace.md`).

@@ -39,6 +39,12 @@
   registration surge from Appendix C.2. History (seed 7) and live noise (seed 99+rep) are independent.
 * **SARIMA is evaluated offline only** (8 s per fit); the live selector chooses between seasonal-naive
   and Holt-Winters by rolling F_max error.
+* **Known limitation: live model selection can pick Holt-Winters.** The control plane uses whichever model
+  has the lower rolling F_max error. Our Holt-Winters over-forecasts badly on some weekdays because its
+  fitted daily shape never updates (`docs/forecasting.md`), so selecting it would raise the floor too high.
+  It is 3-20x worse than seasonal-naive on every weekday in cross-validation, so it should rarely win,
+  but the first matrix did not record the selection. From control plane 0.4 the runner records
+  `predictscale_selected_model` (column `hw_selected`); behaviour is unchanged.
 * **Rolling-error fallback is scored on F_max**, not per-minute values: Prometheus `rate()` lags
   the true rate by 1-3 simulated minutes, which made per-minute MAPE trip a false fallback on the
   surge ramp in a smoke test.

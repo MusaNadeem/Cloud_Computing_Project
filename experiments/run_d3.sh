@@ -3,6 +3,12 @@
 # low/normal/peak runs, resource use per component, operational scenarios, tables and figures.
 set -u
 PY=${PY:-.venv/bin/python}
+# control plane 0.4 only adds the predictscale_selected_model gauge; behaviour is unchanged
+docker build -q -f Dockerfile.platform -t predictscale/platform:0.4 . && \
+  kind load docker-image predictscale/platform:0.4 --name predictscale && \
+  kubectl -n predictscale set image deploy/controlplane controlplane=predictscale/platform:0.4 && \
+  kubectl -n predictscale set image deploy/agent agent=predictscale/platform:0.4 && \
+  kubectl -n predictscale rollout status deploy/controlplane --timeout=180s || echo "FAILED: platform 0.4"
 start=$(date +%s)
 experiments/run_levels.sh
 end=$(date +%s)

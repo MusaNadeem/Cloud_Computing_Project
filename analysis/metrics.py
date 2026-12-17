@@ -62,6 +62,8 @@ def run_metrics(d: Path) -> dict:
         f = ts.forecast_fmax.to_numpy()
         out["fmax_mape_pct"] = float(np.mean(np.abs(f[ok] - fut[ok]) / fut[ok]) * 100) if ok.any() else math.nan
         out["fallback_time_pct"] = float((ts.fallback.fillna(0) > 0).mean() * 100)
+        if "hw_selected" in ts and ts.hw_selected.notna().any():
+            out["holt_winters_selected_pct"] = float((ts.hw_selected.fillna(0) > 0).mean() * 100)
     return out
 
 

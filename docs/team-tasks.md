@@ -26,7 +26,7 @@ Already on `main`: cluster, app, agent, control plane, runner, calibration, arch
    * if it is, add it as an optional history source next to `loadgen/traffic.py`.
    Commits: `Add NASA-HTTP loader`, `Add seasonality plot and findings`.
 3. `musa/forecasting-doc` - `docs/forecasting.md`: models, rolling-origin CV method, the table in
-   `results/forecast_cv_summary.csv`, why Holt-Winters fails on the weekly surge, SARIMA caveats
+   `results/forecast_cv_summary.csv`, why daily Holt-Winters over-forecasts the surge, SARIMA caveats
    (only 4 surge origins). Check numbers against the CSV.
 4. `musa/model-tuning` (stretch) - try a Fourier-term regression or SARIMA with weekly dummies in
    `forecaster/models.py` and compare with `python -m forecaster.evaluate`.

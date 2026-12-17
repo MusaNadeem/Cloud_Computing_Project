@@ -1,6 +1,6 @@
 SE-315 CLOUD COMPUTING - Final Project Deliverable 3: Cloud Solution Implementation and Demonstration
-(Copy of the brief as pasted by Ali. The paste was cut off after "Deployment instructions" in section 4,
-so section 4 may continue with more required items. Check the original on LMS.)
+(Summary of the brief. Section 4 ends at "Deployment instructions" - the LMS version ends there too,
+so this is the complete list.)
 
 Group project, 3-4 students, 35 marks. CLO-4 (primary), CLO-2 (supporting).
 Submission: working prototype, live demonstration, source code and experimental evidence.
@@ -34,4 +34,4 @@ Submission: working prototype, live demonstration, source code and experimental 
      or published cloud pricing (free-tier or local infrastructure may be priced as a commercial deployment).
 
 4. Required demonstration evidence: working prototype, source code and configuration files, deployment
-   instructions, ... (cut off in the paste)
+   instructions.

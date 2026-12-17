@@ -40,6 +40,9 @@ G = {n: Gauge(f"predictscale_{n}", d) for n, d in [
 ]}
 
 
+SELECTED = Gauge("predictscale_selected_model", "1 for the model whose forecast sets the floor", ["model"])
+
+
 class Experiment(BaseModel):
     wall_start: float | None = None      # epoch seconds; default = now
     sim_start_min_of_week: float         # e.g. Wed 08:30 = 2*1440 + 510
@@ -172,6 +175,8 @@ def _cycle():
                  "issued_wall": time.time(),
                  "expires_wall": time.time() + ttl_sim * 60.0 / S.compression,
                  "dry_run": S.dry_run}
+        for name in S.models:
+            SELECTED.labels(name).set(1 if name == S.selected else 0)
         G["forecast_fmax_rps"].set(fmax[S.selected])
         G["floor_pods"].set(d.floor)
         G["fallback"].set(1 if d.fallback else 0)

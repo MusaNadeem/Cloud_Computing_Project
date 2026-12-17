@@ -21,8 +21,8 @@ helm upgrade --install grafana grafana/grafana -n monitoring -f k8s/monitoring/g
 kubectl apply -k k8s/monitoring/dashboards         # PredictScale dashboard
 
 docker build -t predictscale/app:0.2 app
-docker build -f Dockerfile.platform -t predictscale/platform:0.3 .
-kind load docker-image predictscale/app:0.2 predictscale/platform:0.3 --name predictscale
+docker build -f Dockerfile.platform -t predictscale/platform:0.4 .
+kind load docker-image predictscale/app:0.2 predictscale/platform:0.4 --name predictscale
 kubectl apply -f k8s/app.yaml -f k8s/hpa-reactive.yaml -f k8s/predictscale.yaml
 kubectl -n predictscale scale deploy/agent --replicas=0   # the runner starts it when needed
 ```

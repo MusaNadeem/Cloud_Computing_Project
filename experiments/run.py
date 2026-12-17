@@ -107,6 +107,7 @@ QUERIES = {
     # per-pod average: deleted pods leave stale series for a while, so a plain sum over-counts
     "mem_avg_bytes": 'avg(container_memory_working_set_bytes{namespace="demo",container="app"})',
     "restarts": 'sum(kube_pod_container_status_restarts_total{namespace="demo"})',
+    "hw_selected": 'max(predictscale_selected_model{model="holt_winters"})',
 }
 
 
