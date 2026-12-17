@@ -124,6 +124,44 @@ class SarimaDaily:
         return np.maximum(np.interp(minute_ofs, xs, f), 0.0)
 
 
+class FourierWeekly:
+    """Least-squares regression of log(rate) on weekly Fourier terms, level-adjusted like SeasonalNaiveWeekly.
+
+    `harmonics` sine/cosine pairs of the 1-week period give a smooth weekly shape
+    averaged over `train_weeks` weeks. Offline cross-validation only.
+    """
+    name = "fourier"
+    BUCKET = 5
+
+    def __init__(self, harmonics: int = 336, train_weeks: int = 4, refit_every: int = 1440, window: int = 15):
+        self.harmonics, self.train_weeks = harmonics, train_weeks
+        self.refit_every, self.window = refit_every, window
+        self._coef, self._last_fit = None, -10**9
+
+    def _terms(self, minute):
+        a = 2 * np.pi * np.outer(minute / MIN_PER_WEEK, np.arange(1, self.harmonics + 1))
+        return np.hstack([np.ones((len(a), 1)), np.sin(a), np.cos(a)])
+
+    def _fit(self, series):
+        b, n = self.BUCKET, len(series)
+        start = max(0, n - self.train_weeks * MIN_PER_WEEK)
+        m = (n - start) // b
+        y = series[start:start + m * b].reshape(-1, b).mean(axis=1)
+        centres = start + np.arange(m) * b + (b - 1) / 2
+        self._coef = np.linalg.lstsq(self._terms(centres), np.log(np.maximum(y, 1e-3)), rcond=None)[0]
+
+    def forecast(self, series: np.ndarray, h: int = 15) -> np.ndarray:
+        n = len(series)
+        if n < MIN_PER_WEEK + self.window:
+            return np.full(h, series[-self.window:].mean())
+        if n - self._last_fit >= self.refit_every:
+            self._fit(series)
+            self._last_fit = n
+        shape = np.exp(self._terms(np.arange(n - self.window, n + h)) @ self._coef)
+        ratio = np.clip(series[-self.window:].mean() / shape[:self.window].mean(), 0.6, 1.6)
+        return shape[self.window:] * ratio
+
+
 def metrics(actual: np.ndarray, pred: np.ndarray) -> dict:
     actual, pred = np.asarray(actual, float), np.asarray(pred, float)
     mae = float(np.mean(np.abs(actual - pred)))
