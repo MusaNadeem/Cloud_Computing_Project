@@ -102,7 +102,11 @@ QUERIES = {
     "floor": "predictscale_floor_pods",
     "rolling_mape": "predictscale_rolling_mape_pct",
     "fallback": "predictscale_fallback",
-    "cpu_util": 'sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="app"}[10s]))',
+    # cAdvisor needs a >= 30 s window; with 10-15 s the query was empty in the first matrix
+    "cpu_cores": 'sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="app"}[30s]))',
+    # per-pod average: deleted pods leave stale series for a while, so a plain sum over-counts
+    "mem_avg_bytes": 'avg(container_memory_working_set_bytes{namespace="demo",container="app"})',
+    "restarts": 'sum(kube_pod_container_status_restarts_total{namespace="demo"})',
 }
 
 
@@ -125,6 +129,8 @@ def main():
     ap.add_argument("--start-offset-min", type=float, default=0.0, help="start later in the window (smoke tests)")
     a = ap.parse_args()
     sc, c = dict(SCENARIOS[a.scenario]), a.compression
+    if sc.get("disabled"):
+        raise SystemExit(f"scenario {a.scenario} is disabled: {sc['disabled']}")
     sc["start"] += a.start_offset_min
     dur_sim = a.duration_sim_min or (sc["end"] - sc["start"])
     dur_wall = dur_sim * 60.0 / c
