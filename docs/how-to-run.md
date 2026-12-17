@@ -18,6 +18,7 @@ helm upgrade --install metrics-server metrics-server/metrics-server -n kube-syst
 kubectl create ns monitoring
 helm upgrade --install prometheus prometheus-community/prometheus -n monitoring -f k8s/monitoring/prometheus-values.yaml
 helm upgrade --install grafana grafana/grafana -n monitoring -f k8s/monitoring/grafana-values.yaml
+kubectl apply -k k8s/monitoring/dashboards         # PredictScale dashboard
 
 docker build -t predictscale/app:0.2 app
 docker build -f Dockerfile.platform -t predictscale/platform:0.2 .
@@ -27,6 +28,10 @@ kubectl -n predictscale scale deploy/agent --replicas=0   # the runner starts it
 ```
 Prometheus: http://localhost:30090, Grafana: http://localhost:30300 (admin / predictscale),
 sample app: http://localhost:30080/work.
+Dashboard: http://localhost:30300/d/predictscale. It only shows data while an experiment is running or
+for the time range of a past run. Example from a short predictive demo run (not part of `results/`):
+
+![PredictScale Grafana dashboard](img/grafana-dashboard.png)
 
 ## 3. Experiments
 ```bash
