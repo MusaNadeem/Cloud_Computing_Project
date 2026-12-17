@@ -27,6 +27,9 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
   reactive. Here reactive is cheaper only because it falls behind demand during the surge.
 * Forecast error at the 15-min horizon: seasonal-naive 4.3 % MAPE, SARIMA 8.8 %, daily Holt-Winters
   30.7 % (fails on the weekly surge). In live runs F_max error was 5.8 %.
+* On the real NASA-HTTP trace (1995) the weekly seasonal-naive forecast was **worse** than simply carrying
+  the last 15 minutes forward (F_max MAPE 24.3 % vs 17.6 % in July), and the trace has no repeating surge.
+  The synthetic results are therefore a best case (`docs/nasa-trace.md`).
 * Unforecast x3.5 burst: both policies fail. Predictive failed fewer requests in the first matrix
   (7.4 % vs 17.4 %), but the timelines do **not** show that the forecast caused this. The forecast fell during
   the burst (the served-rate signal drops when pods are overloaded), the HPA asked for more pods before the
